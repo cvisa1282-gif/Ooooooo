@@ -6,7 +6,7 @@ const express = require('express');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.get('/', (req, res) => res.send('🤖 Bot en ligne !'));
+app.get('/', (req, res) => res.send('🤖 Bot WhatsApp - Pairing Code activé'));
 
 async function startBot() {
     const { state, saveCreds } = await useMultiFileAuthState('auth');
@@ -15,29 +15,30 @@ async function startBot() {
         auth: state,
         logger: pino({ level: 'silent' }),
         printQRInTerminal: false,
-        browser: ['Ubuntu', 'Chrome', '20.0.0'],
+        browser: ['Chrome', 'Windows', '10.0.0'],
         connectTimeoutMs: 60000,
-        defaultQueryTimeoutMs: 60000,
-        keepAliveIntervalMs: 30000,
+        pairingCode: true,                    // Force Pairing Code
     });
 
     sock.ev.on('creds.update', saveCreds);
 
     sock.ev.on('connection.update', (update) => {
-        const { connection, lastDisconnect, pairingCode } = update;
+        console.log('📡 Connection update:', update.connection || 'unknown');
 
-        if (pairingCode) {
-            console.log('\n🔑 PAIRING CODE :', pairingCode);
-            console.log('➡️ Utilise ce code dans WhatsApp\n');
+        if (update.pairingCode) {
+            console.log('\n🔑 ======================');
+            console.log('🔑 PAIRING CODE :', update.pairingCode);
+            console.log('🔑 ======================\n');
+            console.log('→ Ouvre WhatsApp → Appareils liés → Saisir code manuellement');
         }
 
-        if (connection === 'open') {
+        if (update.connection === 'open') {
             console.log('✅ BOT CONNECTÉ AVEC SUCCÈS !');
         }
 
-        if (connection === 'close') {
-            console.log('❌ Connexion fermée. Tentative de reconnexion dans 5s...');
-            setTimeout(startBot, 5000);
+        if (update.connection === 'close') {
+            console.log('❌ Connexion fermée, reconnexion dans 8s...');
+            setTimeout(startBot, 8000);
         }
     });
 
@@ -46,7 +47,7 @@ async function startBot() {
         if (!msg.key.fromMe) {
             const text = msg.message?.conversation || msg.message?.extendedTextMessage?.text || '';
             if (text.toLowerCase() === 'ping') {
-                await sock.sendMessage(msg.key.remoteJid, { text: 'Pong ✅' });
+                await sock.sendMessage(msg.key.remoteJid, { text: 'Pong! Bot actif sur Render' });
             }
         }
     });

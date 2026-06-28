@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Bot WhatsApp</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f0f2f5; margin: 0; }
+        .card { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; max-width: 400px; width: 100%; }
+        .status { font-weight: bold; padding: 0.5rem 1rem; border-radius: 20px; display: inline-block; margin-bottom: 1rem; }
+        .connected { background-color: #dcf8c6; color: #075e54; }
+        .disconnected { background-color: #ffebee; color: #c62828; }
+        .pairing-code { font-size: 1.5rem; letter-spacing: 5px; margin: 1rem 0; font-family: monospace; background: #eee; padding: 10px; border-radius: 4px; }
+        ul { text-align: left; padding-left: 20px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🤖 Bot WhatsApp</h1>
+        <div id="status-badge" class="status disconnected">Déconnecté</div>
+
+        <div id="pairing-container" style="display: none;">
+            <p>Saisissez ce code sur votre téléphone :</p>
+            <div id="pairing-code" class="pairing-code">--------</div>
+            <p><small>Ouvrez WhatsApp > Appareils liés > Lier un appareil > Lier avec le numéro de téléphone</small></p>
+        </div>
+
+        <div id="info-container">
+            <p>Commandes disponibles :</p>
+            <ul id="commands-list"></ul>
+        </div>
+    </div>
+
+    <script>
+        async function updateStatus() {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+
+                const badge = document.getElementById('status-badge');
+                badge.innerText = data.status === 'connected' ? 'Connecté' : 'Déconnecté';
+                badge.className = 'status ' + data.status;
+
+                const pairingContainer = document.getElementById('pairing-container');
+                if (data.pairingCode) {
+                    pairingContainer.style.display = 'block';
+                    document.getElementById('pairing-code').innerText = data.pairingCode;
+                } else {
+                    pairingContainer.style.display = 'none';
+                }
+            } catch (e) {
+                console.error('Erreur lors de la mise à jour du status', e);
+            }
+        }
+
+        async function loadCommands() {
+            try {
+                const response = await fetch('/api/commands');
+                const commands = await response.json();
+                const list = document.getElementById('commands-list');
+                list.innerHTML = commands.map(cmd => `<li>/${cmd}</li>`).join('');
+            } catch (e) {
+                console.error('Erreur lors du chargement des commandes', e);
+            }
+        }
+
+        setInterval(updateStatus, 5000);
+        updateStatus();
+        loadCommands();
+    </script>
+</body>
+</html>
